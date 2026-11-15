@@ -1,5 +1,4 @@
-# Code for the figures of
-# "Phylogenetic diversity underestimates the loss of feature diversity, even when extinctions are correlated"
+# Repository for the paper "Phylogenetic diversity underestimates the loss of feature diversity, even when extinctions are correlated"
 
 
 Requirements: Python 3, numpy, matplotlib.
