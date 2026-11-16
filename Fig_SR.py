@@ -134,16 +134,16 @@ for c in [2.0, 5.0]:
     P = np.array(P); SR = surv/REPS
     res[c] = dict(K=K, SR=SR, se=np.sqrt(SR*(1-SR)/REPS), lower=np.array([np.mean(np.exp(-kappa*t*P)) for t in ts]))
     print("c =", c, "done")
-
-plt.rcParams.update({"font.size": 13, "axes.labelsize": 16, "legend.fontsize": 11})
+#%%
+plt.rcParams.update({"font.size": 13, "axes.labelsize": 16, "legend.fontsize": 13})
 fig, axes = plt.subplots(1, 2, figsize=(13, 5.2))
-for ax, (c, r), lab in zip(axes, res.items(), ["(a) $c=2$", "(b) $c=5$"]):
-    ax.errorbar(ts, r["SR"], yerr=2*r["se"], fmt="o", color="k", ms=4, label="simulation")
+for ax, (c, r) in zip(axes, res.items()):
+    ax.errorbar(ts, r["SR"], yerr=2*r["se"], fmt="o", color="k", ms=4, label=f"simulation, $c={int(c)}$")
     ax.plot(ts, np.exp(-kappa*ts), "-", color="#1f77b4", lw=2, label=r"upper bound $e^{-\kappa t}$")
-    ax.plot(ts, r["lower"], "-", color="#2ca02c", lw=2, label=r"lower bound $\mathbb{E}\,e^{-\kappa t\Pi_0}$")
+    ax.plot(ts, r["lower"], "-", color="#2ca02c", lw=2, label=r"lower bound $\mathbb{E}(e^{-\kappa t\Pi_0})$")
     ax.plot(ts, np.exp(-kappa*ts)*(1-0.5*kappa**2*r["K"]*ts**2), "--", color="#d62728", lw=2, label="short-time expansion")
-    ax.set_ylim(0, 1); ax.set_xlabel(r"time $t$ (units of $1/\kappa$)"); ax.set_ylabel(r"$\varphi^f_{SR}(t)$"); ax.set_title(lab, loc="left"); ax.grid(alpha=0.3)
+    ax.set_ylim(0, 1); ax.set_xlabel(r"time $t$ (units of $1/\kappa$)"); ax.set_ylabel(r"$\varphi^f_{SR}(t)$"); ax.grid(alpha=0.3)
     top = ax.secondary_xaxis("top", functions=(lambda t: 1-np.exp(-kappa*t), lambda p: -np.log(1-np.minimum(p, 0.999))/kappa))
     top.set_xlabel("fraction of species lost under the field of bullets")
-axes[0].legend(frameon=False, loc="upper right")
-fig.tight_layout(); fig.savefig("fig7_species_richness.pdf"); fig.savefig("fig7_species_richness.png", dpi=160)
+    ax.legend(frameon=False, loc="upper right", fontsize=13)
+fig.tight_layout(); fig.savefig("fig_species_richness_3.pdf"); fig.savefig("fig_species_richness_2.png", dpi=160)
