@@ -1,6 +1,5 @@
 # Code for the simulated figures of
 # "Phylogenetic diversity underestimates the loss of feature diversity, even when extinctions are correlated"
-# (Heinzel & Steel)
 
 Three self-contained Python scripts, one per figure. Requirements: Python 3, numpy, matplotlib.
 Run `python3 <script>` in any directory; each script writes `<name>.pdf` and `<name>.png` next to
