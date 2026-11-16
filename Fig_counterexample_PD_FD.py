@@ -1,11 +1,12 @@
-"""Figure 2: retained fractions phi^f_PD(t), phi^f_FD(t) under the cascade f(d)=1+c e^{-d/D}
-for c = 0 (field of bullets), 2, 5; lambda=1, mu=0, nu=0.5, kappa=1, D=0.5.
-Computed by the age representation: for each age tau on a grid, the survival probability of a typical
-clade of age tau with its environment is estimated from REPS simulated clades (exact carrier recursion
-for features) and integrated against the age weight pi_theta. REPS=1500 in the paper (slow: ~hours);
-set REPS smaller for a quick test.
-
-Self-contained: python3 <this file>  (needs numpy, matplotlib). Writes the figure next to the script.
+"""Figure 3 of the main text: retained fractions phi^f_PD(t) (solid) and phi^f_FD(t) (dashed/dotted)
+on birth-death trees with lambda=1, mu=0, nu=3:
+  - field of bullets with equal rates kappa=1 (c=0, filled blue markers),
+  - catalysts f(d)=1+c e^{-d/D} with c=1 and c=5, D=0.5 (orange, red),
+  - field of bullets with tree-dependent rates (open blue markers): kappa_x=0.05 if the clade of
+    age TAU0=1 containing x has at least 3 leaves, kappa_x=3 otherwise.
+Everything is computed by the age representation (survival probability of a typical clade of age tau,
+estimated from REPS simulated clades, integrated against the age weight pi_theta).
+Self-contained: python3 fig3_phi_one.py  (numpy, matplotlib). Paper settings: REPS as below (~5 min total).
 """
 import numpy as np, matplotlib
 matplotlib.use('Agg'); import matplotlib.pyplot as plt
@@ -117,32 +118,73 @@ def phi_fob_exact(lam, mu, th, s, taus):
     rho = np.array([s*Wt(t, lam, th)/(1-s+s*Wt(t, lam, th)) for t in taus])
     return np.trapezoid(w*rho, taus)/np.trapezoid(w, taus)
 
-# ================= Figure 2 =================
-lam, mu, nu, kappa, D = 1.0, 0.0, 0.5, 1.0, 0.5
-REPS = 1500
-ts = np.linspace(0.1, 3.0, 12)
+# ================= parameters =================
+lam, mu, nu, kappa, D = 1.0, 0.0, 3.0, 1.0, 0.5
+ts = np.linspace(0.25, 4.0, 12)
 taus = np.concatenate([np.linspace(0.05, 2.0, 14), np.linspace(2.3, 6.0, 9)])
+REPS = {0: 1500, 1: 1200, 5: 1500}      # clades per age for c = 0, 1, 5
+REPS_TREE, SEEDS = 500, 3               # tree-dependent rates: runs x clades per age
+TAU0, KMIN, K_SAFE, K_RISK = 1.0, 3, 0.05, 3.0
 
-def phi_curves(c):
-    f = (lambda d: 1 + c*np.exp(-d/D)) if c != 0 else (lambda d: np.ones_like(d))
-    Hcut = (D/2)*np.log(abs(c)/1e-3) if c != 0 else 0.0     # beyond this distance f-1 < 1e-3 is ignored
+wPD = np.exp(-(lam-mu)*taus)*np.array([R1(t, lam, mu) for t in taus])
+wFD = np.exp(-(lam-mu)*taus)*np.array([R1(t, lam, mu+nu) for t in taus])
+def average(PD, FD):
+    return (np.array([np.trapezoid(wPD*PD[:, k], taus)/np.trapezoid(wPD, taus) for k in range(len(ts))]),
+            np.array([np.trapezoid(wFD*FD[:, k], taus)/np.trapezoid(wFD, taus) for k in range(len(ts))]))
+
+# ---------- catalysts with equal rates
+curves = {}
+for c, reps in REPS.items():
+    f = (lambda d, c=c: 1 + c*np.exp(-d/D)) if c != 0 else (lambda d: np.ones_like(d))
+    Hcut = (D/2)*np.log(c/1e-3) if c != 0 else 0.0
     PD = np.zeros((len(taus), len(ts))); FD = np.zeros((len(taus), len(ts)))
     for i, tau in enumerate(taus):
-        PD[i], FD[i] = psi_estimates(lam, mu, nu, tau, kappa, f, Hcut, ts, REPS)
-    wPD = np.exp(-(lam-mu)*taus)*np.array([R1(t, lam, mu) for t in taus])
-    wFD = np.exp(-(lam-mu)*taus)*np.array([R1(t, lam, mu+nu) for t in taus])
-    phiPD = [np.trapezoid(wPD*PD[:, k], taus)/np.trapezoid(wPD, taus) for k in range(len(ts))]
-    phiFD = [np.trapezoid(wFD*FD[:, k], taus)/np.trapezoid(wFD, taus) for k in range(len(ts))]
-    return np.array(phiPD), np.array(phiFD)
+        PD[i], FD[i] = psi_estimates(lam, mu, nu, tau, kappa, f, Hcut, ts, reps)
+    curves[c] = average(PD, FD); print("c =", c, "done", flush=True)
 
-plt.rcParams.update({"font.size": 14, "axes.labelsize": 18, "legend.fontsize": 12, "xtick.labelsize": 14, "ytick.labelsize": 14})
-fig, ax = plt.subplots(figsize=(7.2, 6.2))
-for c, lab, col in [(0, "field of bullets ($c=0$)", "#1f77b4"), (2, "catalyst $c=2$", "#ff7f0e"), (5, "catalyst $c=5$", "#d62728")]:
-    phiPD, phiFD = phi_curves(c); print("c =", c, "done")
+# ---------- field of bullets with tree-dependent rates
+def rates_safe_big(dep):
+    N = len(dep); r = np.empty(N); i = 0
+    while i < N:
+        j = i
+        while j+1 < N and dep[j+1] < TAU0: j += 1
+        r[i:j+1] = K_SAFE if (j-i+1) >= KMIN else K_RISK; i = j+1
+    return r
+def cascade_dt(dep, rates0, tmax):
+    N = len(dep); rates = rates0.copy(); alive = np.ones(N, bool); s = 0.0; T = np.full(N, np.inf)
+    while alive.any():
+        tot = rates[alive].sum(); s += rng.exponential(1/tot)
+        if s > tmax: break
+        idx = np.flatnonzero(alive); x = idx[rng.choice(len(idx), p=rates[idx]/tot)]
+        alive[x] = False; T[x] = s
+    return T
+def psi_tree(tau):
+    cPD = np.zeros(len(ts)); numFD = np.zeros(len(ts)); denFD = 0.0
+    for _ in range(REPS_TREE):
+        Hin, n, nL, dep = one_clade(lam, mu, nu, tau, TAU0 + 1e-9)
+        T = cascade_dt(dep, rates_safe_big(dep), ts[-1]); Tc = T[nL:nL+n]; root = build(Hin, 0, n-1, tau)
+        denFD += rvals(root, np.ones(n, bool), nu, {})
+        for k, t in enumerate(ts):
+            sig = Tc > t; cPD[k] += float(sig.any())
+            if sig.any(): numFD[k] += rvals(root, sig, nu, {})
+    return cPD/REPS_TREE, numFD/denFD
+PDs, FDs = [], []
+for seed in range(SEEDS):
+    rng = np.random.default_rng(seed)
+    PD = np.zeros((len(taus), len(ts))); FD = np.zeros((len(taus), len(ts)))
+    for i, tau in enumerate(taus): PD[i], FD[i] = psi_tree(tau)
+    a, b = average(PD, FD); PDs.append(a); FDs.append(b); print("tree-dependent rates, seed", seed, "done", flush=True)
+treePD, treeFD = np.mean(PDs, axis=0), np.mean(FDs, axis=0)
+
+# ---------- plot
+plt.rcParams.update({"font.size": 13, "axes.labelsize": 16, "legend.fontsize": 12, "xtick.labelsize": 13, "ytick.labelsize": 13})
+fig, ax = plt.subplots(figsize=(10.5, 5.4)); blue = "#1f77b4"
+for c, lab, col in [(0, "field of bullets, equal rates", blue), (1, "catalyst $c=1$", "#ff7f0e"), (5, "catalyst $c=5$", "#d62728")]:
+    phiPD, phiFD = curves[c]
     ax.plot(ts, phiPD, "-o", color=col, lw=2.2, ms=5, label=r"$\varphi^f_{PD}$, "+lab)
     ax.plot(ts, phiFD, "--s", color=col, lw=2.2, ms=5, label=r"$\varphi^f_{FD}$, "+lab)
-ax.set_xlabel(r"time $t$ of the cascade"); ax.set_ylabel("retained fraction")
-ax.set_ylim(0, 1); ax.set_xlim(0, 3.05); ax.grid(alpha=0.3)
-ax.set_title(r"$\lambda=1,\ \mu=0,\ \nu=0.5,\ \kappa=1,\ D=0.5$", fontsize=13)
-ax.legend(frameon=False, loc="upper center", bbox_to_anchor=(0.5, -0.14), ncol=2)
-fig.tight_layout(); fig.savefig("fig2_phi_cascade.pdf"); fig.savefig("fig2_phi_cascade.png", dpi=160)
+ax.plot(ts, treePD, "-^", color=blue, lw=1.6, ms=7, markerfacecolor="white", label=r"$\varphi^f_{PD}$, field of bullets, tree-dependent rates")
+ax.plot(ts, treeFD, ":v", color=blue, lw=2.4, ms=7, markerfacecolor="white", label=r"$\varphi^f_{FD}$, field of bullets, tree-dependent rates")
+ax.set_xlim(0, 4.1); ax.set_ylim(0, 1); ax.set_xlabel(r"time $t$ of the cascade"); ax.set_ylabel("retained fraction"); ax.grid(alpha=0.3)
+ax.legend(frameon=False, loc="center left", bbox_to_anchor=(1.02, 0.5))
+fig.tight_layout(); fig.savefig("fig3_phi_one.pdf"); fig.savefig("fig3_phi_one.png", dpi=150)
