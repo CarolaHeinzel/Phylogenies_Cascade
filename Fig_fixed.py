@@ -3,8 +3,9 @@
 (b) the gap on Yule trees whose pendant edges are stretched, against the pendant fraction of PD.
 Exact formulas (eq. fixed-pd, fixed-fd of the main text). usage: python3 fixed_trees_yule.py
 """
-import numpy as np, matplotlib
-matplotlib.use("Agg"); import matplotlib.pyplot as plt
+import numpy as np
+import matplotlib.pyplot as plt
+
 rng = np.random.default_rng(2)
 lam, nu, s = 1.0, 1.0, 0.5           # nu/lam = 1, survival probability s
 eps = 1 - s
@@ -73,7 +74,6 @@ for _ in range(600):
     n = int(rng.integers(8, 40)); fac = rng.choice([1, 2, 4, 8, 16])
     pd, fd, pend = fractions(stretch(yule(n), fac)); rows.append((np.log2(fac), pend, pd - fd))
 rows = np.array(rows)
-#%%
 plt.rcParams.update({"font.size": 13, "axes.labelsize": 16, "legend.fontsize": 12})
 fig, ax = plt.subplots(1, 2, figsize=(14, 5.2), gridspec_kw=dict(width_ratios=[1.1, 1]))
 bins = np.linspace(0, 0.21, 71)
