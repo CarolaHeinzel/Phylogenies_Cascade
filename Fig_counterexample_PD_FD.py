@@ -8,8 +8,8 @@ Everything is computed by the age representation (survival probability of a typi
 estimated from REPS simulated clades, integrated against the age weight pi_theta).
 Self-contained: python3 fig3_phi_one.py  (numpy, matplotlib). Paper settings: REPS as below (~5 min total).
 """
-import numpy as np, matplotlib
-matplotlib.use('Agg'); import matplotlib.pyplot as plt
+import numpy as np
+import matplotlib.pyplot as plt
 rng = np.random.default_rng(1)
 
 # ---------- coalescent point process (depths H with P(H>=z)=1/W(z)) and clade tree
@@ -187,4 +187,4 @@ ax.plot(ts, treePD, "-^", color=blue, lw=1.6, ms=7, markerfacecolor="white", lab
 ax.plot(ts, treeFD, ":v", color=blue, lw=2.4, ms=7, markerfacecolor="white", label=r"$\varphi^f_{FD}$, field of bullets, tree-dependent rates")
 ax.set_xlim(0, 4.1); ax.set_ylim(0, 1); ax.set_xlabel(r"time $t$ of the cascade"); ax.set_ylabel("retained fraction"); ax.grid(alpha=0.3)
 ax.legend(frameon=False, loc="center left", bbox_to_anchor=(1.02, 0.5))
-fig.tight_layout(); fig.savefig("fig3_phi_one.pdf"); fig.savefig("fig3_phi_one.png", dpi=150)
+fig.tight_layout(); fig.savefig("fig_phi_one_t.pdf"); fig.savefig("fig_phi_one_t.png", dpi=150)
