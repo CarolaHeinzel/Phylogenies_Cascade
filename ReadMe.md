@@ -6,11 +6,11 @@ Run `python3 <script>` in any directory; each script writes `<name>.pdf` and `<n
 itself. No input files are needed, all parameters are set at the top of the "parameters" or figure
 block of each script, and the random seeds are fixed. Model throughout: Yule tree (lambda = 1, mu = 0).
 
-| script | figure in the paper | what it computes | runtime (paper settings) |
+| script | figure in the paper | Conente | runtime (paper settings) |
 |---|---|---|---|
-| `Fig_counterexample_PD_FD.py` | Fig. 3 (retained fractions under the cascade) | phi^f_PD(t), phi^f_FD(t) for the field of bullets with equal rates, the catalysts c = 1 and c = 5, and the field of bullets with tree-dependent rates | ~5 min |
-| `Fig_fixed.py` | Fig. 5 (the inequality on individual trees) | exact phi_PD(T;s) - phi_FD(T;s) on simulated Yule trees | ~10 min |
-| `Fig_SR.py` | Fig. 7 (species richness under the cascade) | simulated phi^f_SR(t), the bounds of Proposition 3 and the short-time expansion | ~1 h |
+| `Fig_counterexample_PD_FD.py` | Fig. 3  | phi^f_PD(t), phi^f_FD(t) for the field of bullets with equal rates, the catalysts c = 1 and c = 5, and the field of bullets with tree-dependent rates | ~5 min |
+| `Fig_fixed.py` | Fig. 5 | exact phi_PD(T;s) - phi_FD(T;s) on simulated Yule trees | ~10 min |
+| `Fig_SR.py` | Fig. 7 | simulated phi^f_SR(t), the bounds of Proposition 3 and the short-time expansion | ~1 h |
 
 ## Fig_counterexample_PD_FD.py
 Parameters: lambda = 1, mu = 0, feature loss rate nu = 3, equal initial rates kappa = 1, response
